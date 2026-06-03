@@ -1,0 +1,279 @@
+# Sentinel Agent Configuration
+# Copy this file to config.yaml and customize
+
+agent:
+  # Scan interval in seconds (default: 300 = 5 minutes)
+  scan_interval: 300
+  # Maximum mentions to process per cycle
+  max_mentions_per_cycle: 100
+  # Concurrent HTTP requests
+  max_concurrent_requests: 10
+  # Enable autonomous mode (continuous monitoring)
+  autonomous: true
+  # Log level: DEBUG, INFO, WARNING, ERROR
+  log_level: INFO
+
+# Platform-specific configuration
+platforms:
+  twitter:
+    enabled: false
+    # Search queries (uses watchlist keywords automatically)
+    search_queries: []
+    # Max results per query
+    max_results: 50
+    # Minimum engagement threshold
+    min_engagement: 0
+
+  reddit:
+    enabled: false
+    # Subreddits to monitor (empty = search all)
+    subreddits:
+      - technology
+      - business
+      - news
+    # Sort order: hot, new, rising, top
+    sort: new
+    # Max posts per subreddit
+    max_results: 25
+
+  rss:
+    enabled: true
+    feeds:
+      - url: "https://news.google.com/rss"
+        name: "Google News"
+        category: news
+      # Add more RSS feeds here
+    # Refresh interval in seconds (independent of agent scan)
+    refresh_interval: 600
+
+  news_api:
+    enabled: false
+    # Language filter
+    language: en
+    # Sort by: relevancy, popularity, publishedAt
+    sort_by: publishedAt
+    # Max articles per query
+    max_results: 50
+
+  web:
+    enabled: false
+    # Search engine to use (for web mention scanning)
+    search_engine: duckduckgo
+    # Max results per keyword
+    max_results: 20
+
+# Watchlist definitions
+watchlists:
+  - name: "Primary Brand"
+    description: "Main brand monitoring"
+    keywords:
+      - "your-brand"
+      - "YourBrand"
+    patterns:
+      - "your[_\\-\\s]?brand"
+    category: brand
+    priority: high
+
+  - name: "Product Lines"
+    description: "Product-specific monitoring"
+    keywords:
+      - "YourProduct"
+      - "YourProduct Pro"
+    patterns:
+      - "your[_\\-\\s]?product"
+    category: product
+    priority: medium
+
+  - name: "Key People"
+    description: "Executive and spokesperson monitoring"
+    keywords:
+      - "CEO Name"
+      - "CTO Name"
+    patterns: []
+    category: people
+    priority: high
+
+# Competitor tracking
+competitors:
+  - name: "CompetitorA"
+    keywords:
+      - "CompetitorA"
+      - "competitor-a"
+    patterns:
+      - "competitor[_\\-\\s]?a"
+
+  - name: "CompetitorB"
+    keywords:
+      - "CompetitorB"
+      - "competitor-b"
+    patterns:
+      - "competitor[_\\-\\s]?b"
+
+# Sentiment analysis settings
+sentiment:
+  # LLM model to use (overrides env)
+  model: gpt-4o-mini
+  # Temperature for sentiment analysis (low = more deterministic)
+  temperature: 0.1
+  # Aspect categories for fine-grained sentiment
+  aspects:
+    - product
+    - service
+    - price
+    - quality
+    - support
+  # Token budget per analysis cycle
+  max_tokens_per_cycle: 50000
+  # Batch size for sentiment analysis
+  batch_size: 10
+
+# Crisis detection thresholds
+crisis:
+  # Sentiment threshold for negative detection (-1.0 to 1.0)
+  negative_threshold: -0.3
+  # Volume spike multiplier (compared to rolling average)
+  volume_spike_multiplier: 3.0
+  # Crisis keywords that trigger immediate alert
+  crisis_keywords:
+    - "scandal"
+    - "lawsuit"
+    - "breach"
+    - "hack"
+    - "leak"
+    - "fraud"
+    - "recall"
+    - "outage"
+    - "down"
+    - "broken"
+    - "terrible"
+    - "worst"
+    - "boycott"
+  # Severity level thresholds
+  severity:
+    low:
+      min_mentions: 1
+      sentiment_range: [-0.3, -0.1]
+    medium:
+      min_mentions: 5
+      sentiment_range: [-0.6, -0.3]
+    high:
+      min_mentions: 15
+      sentiment_range: [-0.9, -0.6]
+    critical:
+      min_mentions: 30
+      sentiment_range: [-1.0, -0.9]
+
+# Anomaly detection settings
+anomaly:
+  # Rolling window size (number of data points)
+  window_size: 20
+  # Standard deviation multiplier for anomaly threshold
+  std_multiplier: 2.5
+  # Minimum data points before anomaly detection activates
+  min_data_points: 5
+  # Viral content: engagement velocity threshold
+  viral_velocity_threshold: 100
+  # Viral content: time window in seconds
+  viral_time_window: 3600
+
+# Action rules
+actions:
+  # Default action for all alerts
+  default:
+    - type: log
+      enabled: true
+
+  # Rules matched by severity
+  rules:
+    - name: "Low severity - log only"
+      severity: low
+      actions:
+        - type: log
+          enabled: true
+
+    - name: "Medium severity - Slack notification"
+      severity: medium
+      actions:
+        - type: log
+          enabled: true
+        - type: slack
+          enabled: false
+          config:
+            channel: "#social-monitoring"
+
+    - name: "High severity - alert + draft response"
+      severity: high
+      actions:
+        - type: log
+          enabled: true
+        - type: slack
+          enabled: false
+          config:
+            channel: "#social-monitoring"
+        - type: webhook
+          enabled: false
+          config:
+            url: ""
+        - type: draft_response
+          enabled: true
+          config:
+            require_approval: true
+
+    - name: "Critical severity - all channels"
+      severity: critical
+      actions:
+        - type: log
+          enabled: true
+        - type: slack
+          enabled: false
+          config:
+            channel: "#crisis-response"
+        - type: webhook
+          enabled: false
+          config:
+            url: ""
+        - type: email
+          enabled: false
+          config:
+            subject_prefix: "[CRITICAL]"
+        - type: draft_response
+          enabled: true
+          config:
+            require_approval: true
+        - type: incident_ticket
+          enabled: false
+          config:
+            priority: urgent
+        - type: escalate
+          enabled: true
+          config:
+            escalate_to: "social-media-team"
+
+  # Response generation settings
+  response:
+    # Tone: professional, friendly, apologetic, neutral
+    tone: professional
+    # Max response length (characters)
+    max_length: 500
+    # Require human approval before posting
+    require_approval: true
+
+# Reporting settings
+reporting:
+  # Default report period in hours
+  default_period_hours: 24
+  # Include competitor comparison
+  include_competitors: true
+  # Include top mentions
+  top_mentions_count: 10
+  # Include crisis timeline
+  include_crisis_timeline: true
+  # Report format: text, markdown, json
+  format: markdown
+
+# Database settings
+database:
+  # Path to SQLite database file
+  path: ./data/sentinel.db
+  # Retention period in days (older data auto-deleted)
+  retention_days: 90
